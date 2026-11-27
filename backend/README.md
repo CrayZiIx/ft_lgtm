@@ -22,7 +22,7 @@ Install Go 1.23 or newer, Rust with the `wasm32-wasip1` target, Bubblewrap, Wasm
 
 Set `IPFS_API_URL` to Kubo's private RPC endpoint (default `http://localhost:5001`) and `IPFS_GATEWAY_URL` to the browser-facing gateway (default `http://ipfs.lgtm.local`). The Kubo RPC endpoint must stay private. OpenTelemetry OTLP/HTTP uses standard `OTEL_EXPORTER_OTLP_*` environment variables; its default endpoint is `localhost:4318`. The Collector may be unavailable during local development, but the final VM test must confirm metric, trace, and log correlation.
 
-From `backend/`, run `go run ./cmd`. The server listens on port 8080. Submit a program with:
+From the repository root on Linux, run `make start-backend` to start a local offline Kubo node and the backend together. Press Ctrl-C to stop both. This local mode keeps IPFS data in `~/.ipfs-lgtm-test`; its gateway is `http://127.0.0.1:8081`. You can also run `go run ./cmd` from `backend/` when Kubo is already running. The server listens on port 8080. Submit a program with:
 
 ```sh
 curl -i http://localhost:8080/api/v1/execute \
