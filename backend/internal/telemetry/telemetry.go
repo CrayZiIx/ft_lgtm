@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
 	"time"
 
 	"go.opentelemetry.io/otel"
@@ -27,11 +28,19 @@ type Telemetry struct {
 func New(ctx context.Context, logger *slog.Logger) (*Telemetry, error) {
 	otel.SetErrorHandler(errorHandler{logger})
 	res := resource.NewSchemaless(attribute.String("service.name", "lgtm-backend"))
-	te, err := otlptracehttp.New(ctx)
+	var traceOptions []otlptracehttp.Option
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" && os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") == "" {
+		traceOptions = append(traceOptions, otlptracehttp.WithEndpointURL("http://localhost:4318/v1/traces"))
+	}
+	var metricOptions []otlpmetrichttp.Option
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" && os.Getenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT") == "" {
+		metricOptions = append(metricOptions, otlpmetrichttp.WithEndpointURL("http://localhost:4318/v1/metrics"))
+	}
+	te, err := otlptracehttp.New(ctx, traceOptions...)
 	if err != nil {
 		return nil, err
 	}
-	me, err := otlpmetrichttp.New(ctx)
+	me, err := otlpmetrichttp.New(ctx, metricOptions...)
 	if err != nil {
 		return nil, err
 	}
