@@ -1,0 +1,52 @@
+{
+  "uid": "lgtm-traces",
+  "title": "LGTM trace durations",
+  "tags": ["lgtm"],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request duration over time (p95; click exemplars for traces)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(lgtm_request_duration_seconds_bucket[$__rate_interval])))", "range": true, "exemplar": true }],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "options": { "tooltip": { "mode": "single" } }
+    },
+    {
+      "id": 2,
+      "title": "Mean request duration",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 9, "w": 12, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(increase(lgtm_request_duration_seconds_sum[$__range])) / sum(increase(lgtm_request_duration_seconds_count[$__range]))", "instant": true }],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
+    },
+    {
+      "id": 3,
+      "title": "Longest request duration in selected range",
+      "type": "stat",
+      "gridPos": { "x": 12, "y": 9, "w": 12, "h": 5 },
+      "datasource": { "type": "tempo", "uid": "tempo" },
+      "targets": [{ "refId": "A", "queryType": "traceql", "query": "{ resource.service.name = \"lgtm-backend\" && name = \"POST /api/v1/execute\" } | max_over_time(trace:duration)" }],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["max"], "fields": "", "values": false } }
+    },
+    {
+      "id": 4,
+      "title": "Slowest executions (click a trace to inspect spans and logs)",
+      "type": "table",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 10 },
+      "datasource": { "type": "tempo", "uid": "tempo" },
+      "targets": [{ "refId": "A", "queryType": "traceql", "query": "{ resource.service.name = \"lgtm-backend\" && name = \"POST /api/v1/execute\" }", "limit": 100 }],
+      "transformations": [{ "id": "sortBy", "options": { "sort": [{ "field": "Duration", "desc": true }] } }],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true }
+    }
+  ]
+}

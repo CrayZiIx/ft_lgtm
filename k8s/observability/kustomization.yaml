@@ -5,3 +5,5 @@ resources:
   - prometheus.yaml
   - loki.yaml
   - tempo.yaml
+  - collector.yaml
+  - grafana.yaml

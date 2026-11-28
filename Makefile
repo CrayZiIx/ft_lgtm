@@ -34,12 +34,12 @@ start-backend:
 
 # Run these targets inside a Debian/Ubuntu Linux VM. k3s owns its containerd;
 # Docker builds the image and the tar import makes it available to k3s.
-.PHONY: vm-install build-backend-image probe-backend deploy-ipfs
+.PHONY: vm-install build-backend-image probe-backend deploy-ipfs deploy-observability
 vm-install:
 	@test "$$(uname -s)" = Linux || { echo "Run this target in the Linux VM" >&2; exit 1; }
 	@command -v apt-get >/dev/null || { echo "Debian/Ubuntu with apt-get is required" >&2; exit 1; }
 	sudo apt-get update
-	sudo apt-get install -y ca-certificates curl docker.io
+	sudo apt-get install -y ca-certificates curl docker.io openssl
 	sudo systemctl enable --now docker
 	@if ! command -v k3s >/dev/null; then curl -sfL https://get.k3s.io | sudo sh -s - server --write-kubeconfig-mode 644; fi
 	@kubectl get nodes
@@ -59,3 +59,16 @@ deploy-ipfs:
 	kubectl apply -f k8s/namespace.yaml
 	kubectl apply -k k8s/ipfs
 	kubectl -n lgtm rollout status statefulset/kubo --timeout=180s
+
+deploy-observability:
+	kubectl apply -f k8s/namespace.yaml
+	@if ! kubectl -n lgtm get secret grafana-admin >/dev/null 2>&1; then \
+		kubectl -n lgtm create secret generic grafana-admin --from-literal=password="$$(openssl rand -hex 18)"; \
+	fi
+	kubectl -n lgtm create configmap grafana-dashboards \
+		--from-file=dashboards/executions.json --from-file=dashboards/traces.json \
+		--dry-run=client -o yaml | kubectl apply -f -
+	kubectl apply -k k8s/observability
+	@for name in prometheus loki tempo otel-collector grafana; do \
+		kubectl -n lgtm rollout status "deployment/$$name" --timeout=180s || exit 1; \
+	done
