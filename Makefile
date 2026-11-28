@@ -31,3 +31,31 @@ start-backend:
 	(cd backend && go build -o "$$work_dir/lgtm-backend" ./cmd); \
 	echo "Backend: http://127.0.0.1:8080 (Ctrl-C stops it and Kubo)"; \
 	"$$work_dir/lgtm-backend"
+
+# Run these targets inside a Debian/Ubuntu Linux VM. k3s owns its containerd;
+# Docker builds the image and the tar import makes it available to k3s.
+.PHONY: vm-install build-backend-image probe-backend deploy-ipfs
+vm-install:
+	@test "$$(uname -s)" = Linux || { echo "Run this target in the Linux VM" >&2; exit 1; }
+	@command -v apt-get >/dev/null || { echo "Debian/Ubuntu with apt-get is required" >&2; exit 1; }
+	sudo apt-get update
+	sudo apt-get install -y ca-certificates curl docker.io
+	sudo systemctl enable --now docker
+	@if ! command -v k3s >/dev/null; then curl -sfL https://get.k3s.io | sudo sh -s - server --write-kubeconfig-mode 644; fi
+	@kubectl get nodes
+
+build-backend-image:
+	sudo docker build -f backend/Dockerfile -t lgtm-backend:dev .
+	sudo docker save lgtm-backend:dev | sudo k3s ctr images import -
+
+probe-backend: build-backend-image
+	kubectl apply -f k8s/namespace.yaml
+	kubectl -n lgtm delete job bubblewrap-probe --ignore-not-found
+	kubectl apply -f k8s/probe/bubblewrap.yaml
+	@kubectl -n lgtm wait --for=condition=complete job/bubblewrap-probe --timeout=180s || { kubectl -n lgtm logs job/bubblewrap-probe; exit 1; }
+	kubectl -n lgtm logs job/bubblewrap-probe
+
+deploy-ipfs:
+	kubectl apply -f k8s/namespace.yaml
+	kubectl apply -k k8s/ipfs
+	kubectl -n lgtm rollout status statefulset/kubo --timeout=180s
