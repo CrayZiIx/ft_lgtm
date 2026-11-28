@@ -34,7 +34,7 @@ start-backend:
 
 # Run these targets inside a Debian/Ubuntu Linux VM. k3s owns its containerd;
 # Docker builds the image and the tar import makes it available to k3s.
-.PHONY: vm-install build-backend-image probe-backend deploy-ipfs deploy-observability
+.PHONY: vm-install build-backend-image probe-backend deploy-ipfs deploy-observability deploy-backend deploy
 vm-install:
 	@test "$$(uname -s)" = Linux || { echo "Run this target in the Linux VM" >&2; exit 1; }
 	@command -v apt-get >/dev/null || { echo "Debian/Ubuntu with apt-get is required" >&2; exit 1; }
@@ -72,3 +72,14 @@ deploy-observability:
 	@for name in prometheus loki tempo otel-collector grafana; do \
 		kubectl -n lgtm rollout status "deployment/$$name" --timeout=180s || exit 1; \
 	done
+
+# This target intentionally fails before applying the Deployment if the Pod
+# cannot run Bubblewrap with the candidate restricted security profile.
+deploy-backend: probe-backend
+	kubectl apply -k k8s/backend
+	kubectl -n lgtm rollout restart deployment/lgtm-backend
+	kubectl -n lgtm rollout status deployment/lgtm-backend --timeout=180s
+
+# The frontend has not been implemented yet; this deploys every available
+# application and observability component on the single VM.
+deploy: deploy-ipfs deploy-observability deploy-backend

@@ -11,13 +11,16 @@ printf 'fn main() { println!("sandbox-ok"); }\n' > "$work/main.rs"
 
 sysroot=$(rustc --print sysroot)
 run_bwrap() {
-  bwrap --die-with-parent --new-session --unshare-all --clearenv \
+  set -- --die-with-parent --new-session --unshare-all --clearenv \
     --setenv PATH /usr/bin:/bin --setenv TMPDIR /work \
-    --ro-bind "$sysroot" /toolchain \
-    --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /bin /bin \
-    --dev /dev --proc /proc --tmpfs /tmp \
-    --bind "$work" /work --chdir /work \
-    -- /toolchain/bin/rustc --sysroot /toolchain \
+    --ro-bind "$sysroot" /toolchain --dev /dev --proc /proc \
+    --tmpfs /tmp --bind "$work" /work --chdir /work
+  for path in /usr /lib /lib64 /bin; do
+    if [ -e "$path" ]; then
+      set -- "$@" --ro-bind "$path" "$path"
+    fi
+  done
+  bwrap "$@" -- /toolchain/bin/rustc --sysroot /toolchain \
     --edition=2021 --target=wasm32-wasip1 -o /work/main.wasm /work/main.rs
 }
 
