@@ -69,6 +69,7 @@ deploy-observability:
 		--from-file=dashboards/executions.json --from-file=dashboards/traces.json \
 		--dry-run=client -o yaml | kubectl apply -f -
 	kubectl apply -k k8s/observability
+	kubectl -n lgtm rollout restart deployment/prometheus deployment/loki deployment/tempo deployment/otel-collector deployment/grafana
 	@for name in prometheus loki tempo otel-collector grafana; do \
 		kubectl -n lgtm rollout status "deployment/$$name" --timeout=180s || exit 1; \
 	done

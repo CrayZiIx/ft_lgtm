@@ -19,21 +19,21 @@
     },
     {
       "id": 2,
-      "title": "Mean request duration",
+      "title": "Mean WASM execution duration",
       "type": "stat",
       "gridPos": { "x": 0, "y": 9, "w": 12, "h": 5 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "sum(increase(lgtm_request_duration_seconds_sum[$__range])) / sum(increase(lgtm_request_duration_seconds_count[$__range]))", "instant": true }],
+      "targets": [{ "refId": "A", "expr": "sum(increase(traces_spanmetrics_latency_sum{service=\"lgtm-backend\",span_name=\"run\"}[$__range])) / sum(increase(traces_spanmetrics_latency_count{service=\"lgtm-backend\",span_name=\"run\"}[$__range]))", "instant": true }],
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
       "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
     },
     {
       "id": 3,
-      "title": "Longest request duration in selected range",
+      "title": "Longest WASM execution in selected range",
       "type": "stat",
       "gridPos": { "x": 12, "y": 9, "w": 12, "h": 5 },
       "datasource": { "type": "tempo", "uid": "tempo" },
-      "targets": [{ "refId": "A", "queryType": "traceql", "query": "{ resource.service.name = \"lgtm-backend\" && name = \"POST /api/v1/execute\" } | max_over_time(trace:duration)" }],
+      "targets": [{ "refId": "A", "queryType": "traceql", "query": "{ resource.service.name = \"lgtm-backend\" && name = \"run\" } | max_over_time(span:duration)" }],
       "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
       "options": { "reduceOptions": { "calcs": ["max"], "fields": "", "values": false } }
     },
@@ -43,7 +43,7 @@
       "type": "table",
       "gridPos": { "x": 0, "y": 14, "w": 24, "h": 10 },
       "datasource": { "type": "tempo", "uid": "tempo" },
-      "targets": [{ "refId": "A", "queryType": "traceql", "query": "{ resource.service.name = \"lgtm-backend\" && name = \"POST /api/v1/execute\" }", "limit": 100 }],
+      "targets": [{ "refId": "A", "queryType": "traceql", "query": "{ resource.service.name = \"lgtm-backend\" && name = \"run\" }", "limit": 100 }],
       "transformations": [{ "id": "sortBy", "options": { "sort": [{ "field": "Duration", "desc": true }] } }],
       "fieldConfig": { "defaults": {}, "overrides": [] },
       "options": { "showHeader": true }
