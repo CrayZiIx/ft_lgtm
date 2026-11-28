@@ -1,6 +1,8 @@
 IPFS_PATH ?= $(HOME)/.ipfs-lgtm-test
 IPFS_GATEWAY_URL ?= http://127.0.0.1:8081
 OTEL_EXPORTER_OTLP_ENDPOINT ?= http://127.0.0.1:4318
+KUBECONFIG ?= $(HOME)/.kube/lgtm-k3s.yaml
+export KUBECONFIG
 
 .PHONY: start-backend
 start-backend:
@@ -41,7 +43,13 @@ vm-install:
 	sudo apt-get update
 	sudo apt-get install -y ca-certificates curl docker.io openssl
 	sudo systemctl enable --now docker
-	@if ! command -v k3s >/dev/null; then curl -sfL https://get.k3s.io | sudo sh -s - server --write-kubeconfig-mode 644; fi
+	@set -eu; if ! command -v k3s >/dev/null; then \
+		installer=$$(mktemp); trap 'rm -f "$$installer"' EXIT; \
+		curl -fsSL https://get.k3s.io -o "$$installer"; \
+		sudo sh "$$installer" server; \
+	fi
+	@install -d -m 0700 "$(HOME)/.kube"
+	@sudo install -m 0600 -o "$$(id -u)" -g "$$(id -g)" /etc/rancher/k3s/k3s.yaml "$(KUBECONFIG)"
 	@kubectl get nodes
 
 build-backend-image:

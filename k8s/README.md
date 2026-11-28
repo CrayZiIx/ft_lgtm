@@ -38,6 +38,10 @@ make deploy
 kubectl -n lgtm get pods,pvc,ingress
 ```
 
+`vm-install` keeps the admin kubeconfig at `~/.kube/lgtm-k3s.yaml` with mode
+0600 and exports that path for all Make targets. To run `kubectl` directly in
+a fresh shell, set `KUBECONFIG=$HOME/.kube/lgtm-k3s.yaml` first.
+
 `make deploy` installs Kubo and the telemetry stack, then builds the backend
 image and runs the Bubblewrap Job. **It applies the backend Deployment only
 after that Job passes.** The Job's profile is a candidate until it has passed
